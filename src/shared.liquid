@@ -418,9 +418,11 @@
   value size classes (a capture can't take arguments). stroke="none" on the uses keeps the ring's stroke off the
   filled leaves and daisy hearts.
 {% endcomment %}
-{% comment %} Two digits get a size smaller, so "28" stays inside the inner circle (tests/layout_spec.rb checks each date keeps clear of it). {% endcomment %}
+{% comment %} Two digits get a size smaller and a wider inner circle, so "28" stays inside it (tests/layout_spec.rb checks each date keeps clear of it). {% endcomment %}
+{% assign bc_ring_r = 52 %}
 {% if bc_today_day > 9 %}
-  {% assign bc_ds_big = "value--large lg:value--xxlarge bc-day-two" %}{% assign bc_ds_small = "value--medium lg:value--xlarge" %}
+  {% assign bc_ring_r = 56 %}
+  {% assign bc_ds_big = "value--large lg:value--xxlarge" %}{% assign bc_ds_small = "value--medium lg:value--xlarge" %}
 {% else %}
   {% assign bc_ds_big = "value--xlarge lg:value--xxxlarge" %}{% assign bc_ds_small = "value--large lg:value--xxlarge" %}
 {% endif %}
@@ -431,7 +433,7 @@
         <circle r="72" stroke-width="1.8"/>
         {% for bc_a in (0..17) %}{% assign bc_m = bc_a | modulo: 3 %}{% if bc_m != 0 %}{% assign bc_side = bc_a | modulo: 2 %}<g transform="rotate({{ bc_a | times: 20 }})"><use href="#bc-leaf" x="-10" y="{% if bc_side == 0 %}-84{% else %}-72{% endif %}" width="20" height="12" stroke="none" transform="rotate({% if bc_side == 0 %}-24{% else %}24{% endif %} 0 -72)"/></g>{% endif %}{% endfor %}
         {% for bc_a in (0..5) %}{% assign bc_odd = bc_a | modulo: 2 %}<g transform="rotate({{ bc_a | times: 60 }})"><use href="{% if bc_odd == 0 %}{{ bc_sym_a }}{% else %}{{ bc_sym_b }}{% endif %}" x="-17" y="-89" width="34" height="34" stroke="none" transform="rotate({{ bc_a | times: -60 }} 0 -72)"/></g>{% endfor %}
-        <circle r="52"/>
+        <circle r="{{ bc_ring_r }}"/>
       </g>
     </svg>
     <div class="absolute inset--0 flex flex--col flex--center">
@@ -551,9 +553,6 @@
   .view--half_horizontal .layout{container-type:size}
   .view--half_horizontal .bc-bloom{width:min(110px,calc(100cqh - 2.6em));height:min(110px,calc(100cqh - 2.6em))}
   .screen--lg .view--half_horizontal .bc-bloom{width:min(220px,calc(100cqh - 2.6em));height:min(220px,calc(100cqh - 2.6em))}
-  /* Two digits in the full view on TRMNL OG: 58px (value--large) touches the inner circle and 38px (value--medium) is lost
-     in it; the Framework has no value size between them. TRMNL X keeps lg:value--xxlarge, which outranks this class. */
-  .bc-day-two{font-size:52px}
   /* The vine keeps its drawn proportions: Framework heights are fixed steps. */
   .bc-vine{height:auto;max-height:44px}
   .screen--lg .bc-vine{max-height:88px}
