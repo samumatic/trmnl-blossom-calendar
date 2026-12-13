@@ -418,9 +418,9 @@
   value size classes (a capture can't take arguments). stroke="none" on the uses keeps the ring's stroke off the
   filled leaves and daisy hearts.
 {% endcomment %}
-{% comment %} Two digits get a size smaller, so "28" stays inside the inner circle. {% endcomment %}
+{% comment %} Two digits get a size smaller, so "28" stays inside the inner circle (tests/layout_spec.rb checks each date keeps clear of it). {% endcomment %}
 {% if bc_today_day > 9 %}
-  {% assign bc_ds_big = "value--large lg:value--xxlarge" %}{% assign bc_ds_small = "value--medium lg:value--xlarge" %}
+  {% assign bc_ds_big = "value--large lg:value--xxlarge bc-day-two" %}{% assign bc_ds_small = "value--medium lg:value--xlarge" %}
 {% else %}
   {% assign bc_ds_big = "value--xlarge lg:value--xxxlarge" %}{% assign bc_ds_small = "value--large lg:value--xxlarge" %}
 {% endif %}
@@ -542,8 +542,7 @@
   .bc-defs{position:absolute;width:0;height:0;overflow:hidden}
   /* Blossom sizes per view and screen: above w--[128px], the largest arbitrary size, and they form one table. */
   .bc-bloom{width:150px;height:150px}
-  .view--half_horizontal .bc-bloom,.view--half_vertical .bc-bloom{width:110px;height:110px}
-  .view--quadrant .bc-bloom{width:96px;height:96px}
+  .view--half_horizontal .bc-bloom,.view--half_vertical .bc-bloom,.view--quadrant .bc-bloom{width:110px;height:110px}
   .screen--lg .bc-bloom{width:300px;height:300px}
   .screen--lg .view--half_horizontal .bc-bloom,.screen--lg .view--half_vertical .bc-bloom{width:220px;height:220px}
   .screen--lg .view--quadrant .bc-bloom{width:190px;height:190px}
@@ -552,6 +551,9 @@
   .view--half_horizontal .layout{container-type:size}
   .view--half_horizontal .bc-bloom{width:min(110px,calc(100cqh - 2.6em));height:min(110px,calc(100cqh - 2.6em))}
   .screen--lg .view--half_horizontal .bc-bloom{width:min(220px,calc(100cqh - 2.6em));height:min(220px,calc(100cqh - 2.6em))}
+  /* Two digits in the full view on TRMNL OG: 58px (value--large) touches the inner circle and 38px (value--medium) is lost
+     in it; the Framework has no value size between them. TRMNL X keeps lg:value--xxlarge, which outranks this class. */
+  .bc-day-two{font-size:52px}
   /* The vine keeps its drawn proportions: Framework heights are fixed steps. */
   .bc-vine{height:auto;max-height:44px}
   .screen--lg .bc-vine{max-height:88px}

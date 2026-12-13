@@ -28,3 +28,75 @@ RSpec.describe 'Blossom Calendar layout' do
                   'long titles' => :long_text, 'long English titles' => :long_text_en, 'more events than fit' => :many,
                   'a free week' => :nothing, 'no calendar data yet' => :no_data
 end
+
+# Today's date must keep clear of the inner circle of its wreath. The text box is no guide (it is taller and wider than
+# the digits), so this draws the digits again on a canvas in the page's own font, at the places the page set them, and
+# measures how close any inked pixel comes to the inside edge of the circle.
+DATE_GAP_SCRIPT = <<~JS
+  (() => {
+    const day = document.querySelector('.bc-bloom .value');
+    const circles = document.querySelectorAll('.bc-bloom svg circle');
+    if (!day || !circles.length) return null;
+    const ring = circles[circles.length - 1];
+    const box = ring.getBoundingClientRect();
+    const scale = box.width / (2 * ring.r.baseVal.value + parseFloat(getComputedStyle(ring).strokeWidth));
+    const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+    const inside = box.width / 2 - parseFloat(getComputedStyle(ring).strokeWidth) * scale;
+    const style = getComputedStyle(day);
+    const mark = document.createElement('span');
+    mark.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    day.appendChild(mark);
+    const baseline = mark.getBoundingClientRect().bottom;
+    mark.remove();
+    const node = [...day.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    const S = 4, size = Math.ceil(box.width * S);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(S, S);
+    ctx.translate(-box.left, -box.top);
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < node.textContent.length; i++) {
+      if (!node.textContent[i].trim()) continue;
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      ctx.fillText(node.textContent[i], (r.left + r.right) / 2, baseline);
+    }
+    const ink = ctx.getImageData(0, 0, size, size).data;
+    let gap = inside;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (ink[(y * size + x) * 4 + 3] < 128) continue;
+        gap = Math.min(gap, inside - Math.hypot(box.left + (x + 0.5) / S - cx, box.top + (y + 0.5) / S - cy));
+      }
+    }
+    return { day: node.textContent.trim(), gap: Math.round(gap * 10) / 10 };
+  })()
+JS
+
+RSpec::Matchers.define :keep_the_date_clear_of_its_wreath do |by:|
+  match { |screen| (@found = screen.evaluate(DATE_GAP_SCRIPT)) && @found['gap'] >= by }
+  failure_message do |screen|
+    next "expected today's date in a wreath on #{screen.inspect}, but found none" unless @found
+
+    "expected #{@found['day']} at least #{by}px inside the wreath's inner circle on #{screen.inspect}, but it comes to #{@found['gap']}px"
+  end
+end
+
+RSpec.describe "Blossom Calendar's date in its wreath" do
+  let(:variables) { { 'trmnl' => { 'user' => { 'utc_offset' => 3600, 'time_zone_iana' => 'Europe/Berlin', 'locale' => 'de' } } } }
+
+  # The digits that come closest to the circle (Inter, tabular): 2 and 7 reach into its corners on their own, 20 to 29
+  # are the widest pairs and 12 sits off-centre. January 2027 has no holiday on these days.
+  [2, 7, 12, 22].each do |day|
+    LAYOUT_VIEWS.product(LAYOUT_SCREENS).each do |view, screen|
+      it "keeps #{day} inside the circle in the #{view} view on #{layout_screen_name(screen)}" do
+        drawn = trmnl.render(view:, **screen, now: Time.utc(2027, 1, day, 9), variables:)
+        expect(drawn).to keep_the_date_clear_of_its_wreath(by: 2)
+      end
+    end
+  end
+end
