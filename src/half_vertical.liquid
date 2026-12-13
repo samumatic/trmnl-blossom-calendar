@@ -8,7 +8,7 @@
       {{ bc_vine }}
     </div>
   </div>
-  <div class="grow w--full bc-main">{{ bc_agenda | replace: "bc-cols", "1" }}</div>
+  <div class="grow w--full bc-main">{{ bc_agenda | replace: "bc-cols", "1" | replace: "bc-xpcols", "1" }}</div>
 </div>
 {% else %}
 {{ bc_empty }}
