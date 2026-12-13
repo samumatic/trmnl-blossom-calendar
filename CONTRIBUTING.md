@@ -23,6 +23,19 @@ change was for. Layout bugs show on the screen nobody looked at, with data the f
 off their text's first line. The checks are in `tests/support/layout_checks.rb`, the same file in each of Samu's
 TRMNL plugins: change it in all of them.
 
+## What TRMNL's reviewers change
+
+Before a recipe is published, TRMNL's reviewers adjust what they find. So far, across Samu's plugins, it was always
+the same kinds of change; check for them before submitting:
+
+- TRMNL X, above all in portrait, has room to spare: fill it with more data (a second column, the month under the
+  blossom) or larger sizes (`lg:` and `lg:portrait:` modifiers), not white space. TRMNL OG stays as it is.
+- Titles may use two lines on TRMNL X (`data-clamp-lg="2"`); an icon in front of text that can wrap needs
+  `self--start`.
+- A list never ends in a heading with nothing under it. Here a day's heading is inside its first event's item, not a
+  `data-group-header`: the overflow engine can drop that event for "And N more" and keep the header.
+  `tests/layout_spec.rb` checks this on the example events and a full calendar.
+
 ## Edits made on TRMNL
 
 Edits made in TRMNL's editor (by Samu or a reviewer) arrive as "Updated from TRMNL" commits from trmnl-sync on

@@ -470,23 +470,26 @@
 {% endcapture %}
 
 {% comment %}
-  The agenda in columns (each view swaps bc-cols for its most columns): a heading per day, then each event with a
-  heart in front and when it happens ("09:00 – 10:00", "ab 22:00", "bis 02:00", "ganztags", "Tag 2 von 3").
-  Overflow drops what doesn't fit.
+  The agenda in columns (each view swaps bc-cols for its most columns, bc-xpcols for those on TRMNL X portrait): a
+  heading per day, then each event with a heart in front and when it happens ("09:00 – 10:00", "ab 22:00", "bis 02:00",
+  "ganztags", "Tag 2 von 3").
+  Overflow drops what doesn't fit. A day's heading sits inside its first event's item, so the two always show or hide
+  together: as a data-group-header the engine can keep the heading when it drops that event for "And N more".
 {% endcomment %}
+{% assign bc_head = "" %}
 {% capture bc_agenda %}
-  <div class="columns bc-agenda w--full" data-overflow-max-cols="bc-cols" data-overflow-counter="true">
+  <div class="columns bc-agenda w--full" data-overflow-max-cols="bc-cols" data-overflow-max-cols-lg-portrait="bc-xpcols" data-overflow-counter="true">
    <div class="column">
     {% for bc_r in bc_list %}{% assign bc_x = bc_r | split: "¦" %}
       {% if bc_x[0] == "D" %}{% assign bc_wdi = bc_x[2] | plus: 0 %}{% assign bc_dm = bc_x[4] | plus: 0 %}
-        <span class="label label--small lg:label--base group-header bc-dayhead" data-group-header="true"><svg class="bc-glyph" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart"/></svg>&nbsp;{% if bc_x[5] == "0" %}{{ bc_w_today }}{% elsif bc_x[5] == "1" %}{{ bc_w_tomorrow }}{% elsif bc_lang == "de" %}{{ bc_wd[bc_wdi] }} {{ bc_x[3] }}. {{ bc_mon[bc_dm] }}{% else %}{{ bc_wd[bc_wdi] }}, {{ bc_mon[bc_dm] }} {{ bc_x[3] }}{% endif %}</span>
+        {% capture bc_head %}<span class="label label--small lg:label--base bc-dayhead"><svg class="bc-glyph" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart"/></svg>&nbsp;{% if bc_x[5] == "0" %}{{ bc_w_today }}{% elsif bc_x[5] == "1" %}{{ bc_w_tomorrow }}{% elsif bc_lang == "de" %}{{ bc_wd[bc_wdi] }} {{ bc_x[3] }}. {{ bc_mon[bc_dm] }}{% else %}{{ bc_wd[bc_wdi] }}, {{ bc_mon[bc_dm] }} {{ bc_x[3] }}{% endif %}</span>{% endcapture %}
       {% elsif bc_x[0] == "N" %}
-        <div class="item"><div class="content"><span class="description">{{ bc_w_free }} · {{ bc_w_free2 }}</span></div></div>
+        <div class="item bc-day">{{ bc_head }}{% assign bc_head = "" %}<div class="content"><span class="description">{{ bc_w_free }} · {{ bc_w_free2 }}</span></div></div>
       {% elsif bc_x[0] == "E" %}
-        <div class="item bc-item">
-          <div class="icon bc-bullet"><svg class="w--full h--full" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart-o"/></svg></div>
+        <div class="item bc-item{% if bc_head != "" %} bc-day{% endif %}">{{ bc_head }}{% assign bc_head = "" %}
+          <div class="icon self--start bc-bullet"><svg class="w--full h--full" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart-o"/></svg></div>
           <div class="content">
-            <span class="title title--small lg:title--base" data-clamp="1">{{ bc_x[4] }}</span>
+            <span class="title title--small lg:title--base" data-clamp="1" data-clamp-lg="2">{{ bc_x[4] }}</span>
             <span class="label label--small lg:label--base bc-when">{% case bc_x[1] %}{% when "A" %}{{ bc_w_all_day }}{% when "P" %}{{ bc_w_day }} {{ bc_x[2] }} {{ bc_w_of }} {{ bc_x[3] }}{% when "R" %}{% render "bc_time", hm: bc_x[2], h12: bc_12 %} – {% render "bc_time", hm: bc_x[3], h12: bc_12 %}{% when "F" %}{{ bc_w_from }} {% render "bc_time", hm: bc_x[2], h12: bc_12 %}{% when "U" %}{{ bc_w_until }} {% render "bc_time", hm: bc_x[3], h12: bc_12 %}{% else %}{% render "bc_time", hm: bc_x[2], h12: bc_12 %}{% endcase %}</span>
           </div>
         </div>
@@ -504,10 +507,10 @@
       {% if bc_x[0] == "D" %}{% assign bc_day_rel = bc_x[5] %}{% assign bc_day_wd = bc_x[2] | plus: 0 %}
       {% elsif bc_x[0] == "E" and bc_next_count < 6 %}{% assign bc_next_count = bc_next_count | plus: 1 %}
         <div class="item bc-item">
-          <div class="icon bc-bullet"><svg class="w--full h--full" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart-o"/></svg></div>
+          <div class="icon self--start bc-bullet"><svg class="w--full h--full" viewBox="0 0 24 22" aria-hidden="true"><use href="#bc-heart-o"/></svg></div>
           <div class="content">
             <span class="label label--small lg:label--base bc-when">{% if bc_day_rel == "1" %}{{ bc_w_tomorrow }} {% elsif bc_day_rel != "0" %}{{ bc_wd[bc_day_wd] }} {% endif %}{% case bc_x[1] %}{% when "A", "P" %}{{ bc_w_all_day }}{% when "U" %}{{ bc_w_until }} {% render "bc_time", hm: bc_x[3], h12: bc_12 %}{% else %}{% render "bc_time", hm: bc_x[2], h12: bc_12 %}{% endcase %}</span>
-            <span class="title title--small lg:title--base" data-clamp="1">{{ bc_x[4] }}</span>
+            <span class="title title--small lg:title--base" data-clamp="1" data-clamp-lg="2">{{ bc_x[4] }}</span>
           </div>
         </div>
       {% endif %}
@@ -573,6 +576,11 @@
   .bc-item .title{max-width:100%;overflow-wrap:anywhere}
   /* "9:00 AM – 10:00 AM" stays on one line: no no-wrap text class. */
   .bc-when{white-space:nowrap}
+  /* A day's heading on its own line above its first event, spaced like a group header: no wrap or basis utilities. */
+  .bc-day{flex-wrap:wrap;row-gap:var(--gap)}
+  .bc-day > .bc-dayhead{flex:0 0 100%}
+  .bc-day > .content{flex:1 1 0}
+  .bc-agenda .item + .bc-day{margin-top:var(--gap-medium)}
   /* Left card width per screen: w--[Npx] stops at 128px. */
   .bc-card{width:240px}
   .screen--lg .bc-card{width:470px}

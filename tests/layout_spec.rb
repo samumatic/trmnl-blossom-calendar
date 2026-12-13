@@ -100,3 +100,48 @@ RSpec.describe "Blossom Calendar's date in its wreath" do
     end
   end
 end
+
+# Each day's heading must have one of its events (or "nothing on") right under it. TRMNL's overflow engine can drop a
+# day's first event to make room for "And N more" and keep that day's data-group-header, which then stands alone.
+ORPHAN_HEADING_SCRIPT = <<~JS
+  (() => {
+    const shown = (el) => el.style.display !== 'none' && el.getBoundingClientRect().height > 0;
+    const found = [];
+    document.querySelectorAll('.bc-dayhead').forEach((head) => {
+      if (!shown(head)) return;
+      const block = head.closest('.item');
+      if (block && [...block.children].some((c) => c !== head && shown(c))) return;
+      let next = (block || head).nextElementSibling;
+      while (next && !shown(next)) next = next.nextElementSibling;
+      if (!block && next && next.classList.contains('item') && !next.hasAttribute('data-overflow-label')) return;
+      found.push(head.textContent.trim());
+    });
+    return found;
+  })()
+JS
+
+RSpec::Matchers.define :have_an_event_under_each_day do
+  match { |screen| (@alone = screen.evaluate(ORPHAN_HEADING_SCRIPT)).empty? }
+  failure_message { |screen| "expected an event under each day's heading on #{screen.inspect}, but #{@alone.join(', ')} stand alone" }
+end
+
+RSpec.describe "Blossom Calendar's day headings" do
+  let(:variables) { { 'trmnl' => { 'user' => { 'utc_offset' => 3600, 'time_zone_iana' => 'Europe/Berlin', 'locale' => 'en' } } } }
+  let(:many) { JSON.parse(File.read(File.join(__dir__, 'fixtures', 'many-events.json'))) }
+
+  # The recipe preview (example events, as TRMNL's reviewers see it) on the day an orphan heading was reported, and a
+  # calendar with more events than fit.
+  {
+    'the example events' => -> { { now: Time.utc(2026, 12, 13, 9), variables:, custom_fields: { 'language' => 'en' } } },
+    'more events than fit' => lambda {
+      { now: Time.utc(2026, 11, 9, 7), variables:, data: { 'caldav_1' => many },
+        custom_fields: { 'calendar_1' => 'caldav_1', 'days_ahead' => '14', 'language' => 'en' } }
+    }
+  }.each do |name, inputs|
+    (LAYOUT_VIEWS - %w[quadrant]).product(LAYOUT_SCREENS).each do |view, screen|
+      it "keeps an event under each day with #{name} in the #{view} view on #{layout_screen_name(screen)}" do
+        expect(trmnl.render(view:, **screen, **instance_exec(&inputs))).to have_an_event_under_each_day
+      end
+    end
+  end
+end
